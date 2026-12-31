@@ -222,7 +222,7 @@ int main(int argc, char **argv) {
     }
 
     const char *help_pass_argv[24];
-    memcpy(help_pass_argv, run_ok_argv, (n + 1U) * sizeof(char *));
+    for (size_t k = 0U; k <= n; ++k) { help_pass_argv[k] = run_ok_argv[k]; }
     help_pass_argv[n - 1U] = "check-help";
     help_pass_argv[n] = "--help";
     help_pass_argv[n + 1U] = NULL;

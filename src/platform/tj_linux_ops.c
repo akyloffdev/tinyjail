@@ -461,19 +461,16 @@ static tj_status_t remove_tree_linux(int dir_fd, uint32_t depth, tj_error_t *err
         if (fstatat(dir_fd, ent->d_name, &lst, AT_SYMLINK_NOFOLLOW) != 0) { continue; }
         if (S_ISDIR(lst.st_mode)) {
             int sub = openat(dir_fd, ent->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-            if (sub < 0 && errno == EACCES) {
-                fchmodat(dir_fd, ent->d_name, 0700U, 0);
+            if (sub < 0 && errno == EACCES && fchmodat(dir_fd, ent->d_name, 0700U, 0) == 0) {
                 sub = openat(dir_fd, ent->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
             }
             if (sub >= 0) { st = remove_tree_linux(sub, depth + 1U, err); close(sub); }
             if (unlinkat(dir_fd, ent->d_name, AT_REMOVEDIR) != 0) {
-                if (errno == EACCES) { fchmodat(dir_fd, ent->d_name, 0700U, 0); if (unlinkat(dir_fd, ent->d_name, AT_REMOVEDIR) != 0) { st = TJ_ERR_IO; } }
-                else { st = TJ_ERR_IO; }
+                if (errno != EACCES || fchmodat(dir_fd, ent->d_name, 0700U, 0) != 0 || unlinkat(dir_fd, ent->d_name, AT_REMOVEDIR) != 0) { st = TJ_ERR_IO; }
             }
         } else {
             if (unlinkat(dir_fd, ent->d_name, 0) != 0) {
-                if (errno == EACCES) { fchmodat(dir_fd, ".", 0700U, 0); if (unlinkat(dir_fd, ent->d_name, 0) != 0) { st = TJ_ERR_IO; } }
-                else { st = TJ_ERR_IO; }
+                if (errno != EACCES || fchmodat(dir_fd, ".", 0700U, 0) != 0 || unlinkat(dir_fd, ent->d_name, 0) != 0) { st = TJ_ERR_IO; }
             }
         }
     }

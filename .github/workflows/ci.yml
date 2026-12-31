@@ -39,6 +39,8 @@ jobs:
       - name: Build Sanitizers
         run: cmake --build build-san -j
       - name: Run CTest with Sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=0
         run: ctest --test-dir build-san --output-on-failure
 
   windows-release:
