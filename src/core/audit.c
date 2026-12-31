@@ -115,7 +115,8 @@ tj_status_t tj_audit_generate_policy_json(const tj_policy_t *base_policy, const 
     tj_status_t cst = tj_path_canonicalize(out_path, TJ_PATH_FLAG_NO_SYMLINKS, canon_out, sizeof(canon_out), err);
     if (cst != TJ_OK) { return cst; }
 
-    tj_learned_path_t paths[256];
+    tj_learned_path_t *paths = (tj_learned_path_t *)calloc(256U, sizeof(*paths));
+    if (paths == NULL) { return tj_error_set(err, TJ_ERR_OOM, 0, "out of memory allocating learned paths"); }
     size_t path_count = 0U;
     uint16_t tcp_connect[128];
     size_t tcp_connect_count = 0U;
@@ -166,7 +167,7 @@ tj_status_t tj_audit_generate_policy_json(const tj_policy_t *base_policy, const 
     }
 
     FILE *fp = tj_plat_fopen_write_nofollow(canon_out, err);
-    if (fp == NULL) { return err->status; }
+    if (fp == NULL) { free(paths); return err->status; }
 
     const char *net_str = "none";
     if (base_policy->net_mode == TJ_NET_FULL) { net_str = "full"; }
@@ -190,6 +191,7 @@ tj_status_t tj_audit_generate_policy_json(const tj_policy_t *base_policy, const 
         fputc('}', fp);
     }
     fputs((path_count > 0U) ? "\n  ]" : "]", fp);
+    free(paths);
 
     fputs(",\n  \"tcp_connect_ports\": [", fp);
     for (size_t i = 0U; i < tcp_connect_count; ++i) {

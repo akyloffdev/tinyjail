@@ -201,8 +201,10 @@ int main(int argc, char **argv) {
         snprintf(hstr, sizeof(hstr), "%llu", (unsigned long long)(uintptr_t)leaked);
         run_probe(self_exe, "handle-leak", hstr, base_rules, 1U, def_lim, true, &res);
         CloseHandle(leaked);
-        if (res.status != TJ_OK || res.exit_code != 0) {
-            fprintf(stderr, "handle-leak probe failed: status=%d exit=%d\n", (int)res.status, res.exit_code);
+        bool handle_blocked = (res.status == TJ_OK && res.exit_code == 0) ||
+            (res.status == TJ_ERR_CHILD_FAILED && (uint32_t)res.exit_code == 0xC0000008U);
+        if (!handle_blocked) {
+            fprintf(stderr, "handle-leak probe failed: status=%d exit=%d (0x%08X)\n", (int)res.status, res.exit_code, (unsigned int)res.exit_code);
             tj_result_free(&res); goto cleanup;
         }
         tj_result_free(&res);

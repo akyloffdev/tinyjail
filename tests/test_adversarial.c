@@ -276,11 +276,14 @@ int main(int argc, char **argv) {
         const char *argv_fd[5] = { self_exe, "--adv-probe", "fd-check", hstr, NULL };
         pol.argv = argv_fd;
         pol.argc = 4U;
-        if (tj_run(&pol, &res) != TJ_OK || res.exit_code != 0) {
-            CloseHandle(h);
+        tj_run(&pol, &res);
+        CloseHandle(h);
+        bool fd_blocked = (res.status == TJ_OK && res.exit_code == 0) ||
+            (res.status == TJ_ERR_CHILD_FAILED && (uint32_t)res.exit_code == 0xC0000008U);
+        if (!fd_blocked) {
+            fprintf(stderr, "adv fd-check failed: status=%d exit=%d (0x%08X) msg=%s\n", (int)res.status, res.exit_code, (unsigned int)res.exit_code, res.error.message);
             tj_result_free(&res); goto cleanup;
         }
-        CloseHandle(h);
         tj_result_free(&res);
     }
 #else

@@ -32,7 +32,7 @@ static int audit_probe_main(int argc, char **argv) {
     (void)argv;
     return 0;
 #else
-    if (argc < 5) { return 10; }
+    if (argc < 4) { return 10; }
     int rfd = open(argv[2], O_RDONLY);
     if (rfd >= 0) { close(rfd); }
     int wfd = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0600);
